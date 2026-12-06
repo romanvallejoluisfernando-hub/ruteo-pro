@@ -13,9 +13,70 @@ const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function saveData(){localStorage.setItem('rp_v2',JSON.stringify(items));render()}
 function wa(s){let n=String(s||'').replace(/\D/g,'');return n.length===10?'57'+n:n}
 function render(){$('total').textContent=items.length;$('located').textContent=items.filter(x=>x.lat&&x.lon).length;let q=$('search').value.toLowerCase();$('deliveries').innerHTML=items.filter(x=>(x.name+x.address+x.phone+x.tracking).toLowerCase().includes(q)).map(x=>`<div class="item"><b>${esc(x.name||'Sin nombre')}</b><small>${esc(x.address)}</small><small>${esc(x.phone)} ${x.tracking?'· Guía '+esc(x.tracking):''}</small><div class="row">${x.phone?`<a href="tel:${esc(x.phone)}"><button>☎ Llamar</button></a><a target="_blank" href="https://wa.me/${wa(x.phone)}"><button class="green">WhatsApp</button></a>`:''}<button class="secondary" onclick="editItem('${x.id}')">Editar</button><button class="red" onclick="delItem('${x.id}')">Eliminar</button></div></div>`).join('')||'<p class="muted">No hay entregas registradas.</p>';$('choices').innerHTML=items.map(x=>`<label class="item" style="display:block;font-weight:500"><input class="pick" type="checkbox" value="${x.id}" checked style="width:auto">${esc(x.name||'Sin nombre')} — ${esc(x.address)}</label>`).join('')||'<p class="muted">Agrega entregas primero.</p>'}
-function parseOCR(){let t=$('ocr').value,ls=t.split(/\n/).map(x=>x.trim()).filter(Boolean),ph=(t.match(/(?:\+?57[\s-]?)?3\d{2}[\s.-]?\d{3}[\s.-]?\d{4}/)||[])[0]||'';if(ph)$('phone').value=ph.replace(/[^\d+]/g,'');let ad=ls.find(x=>/(calle|cll|cra|carrera|kr|transversal|diag|diagonal|avenida|autopista|#)/i.test(x));if(ad)$('address').value=ad;let nm=ls.find(x=>/(destinatario|recibe|nombre)\s*[:\-]/i.test(x));if(nm)$('name').value=nm.replace(/.*?(destinatario|recibe|nombre)\s*[:\-]?\s*/i,'').trim();if(!nm){let cand=ls.find(x=>/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑa-záéíóúñ ]{5,}$/.test(x)&&x!==ad);if(cand)$('name').value=cand}$('status').textContent='Revisa y corrige los campos propuestos antes de guardar.'}
+function parseOCR(){
+ const raw=$('ocr').value||'';
+ const lines=raw.split(/\r?\n/).map(x=>x.replace(/[|]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+ const all=raw.replace(/\s+/g,' ');
+ // Detect Colombian mobile numbers, including +57 / 57 prefix and OCR spacing.
+ let phoneMatch=all.match(/(?:\+?\s*57[\s.-]*)?3[\s.-]?\d[\s.-]?\d{3}[\s.-]?\d{4}/);
+ if(phoneMatch){let digits=phoneMatch[0].replace(/\D/g,'');if(digits.length===12&&digits.startsWith('57'))digits=digits.slice(2);$('phone').value=digits;}
+ const street=/\b(calle|cll|cl\.|carrera|cra|cr\.|kr|transversal|transv|diag(?:onal)?|avenida|av\.|autopista|manzana|mz\.|circular|cl)\b/i;
+ const addressIndex=lines.findIndex(x=>street.test(x)&&(/\d/.test(x)||/#/.test(x)));
+ if(addressIndex>=0){
+   let addressParts=[lines[addressIndex]];
+   for(let i=addressIndex+1;i<Math.min(lines.length,addressIndex+5);i++){
+     const l=lines[i];
+     if(/^(tel|teléfono|phone|cel|mobile|colombia|antioquia|declared value|order id|from:|ship to:)/i.test(l))break;
+     if(/^\d{6}$/.test(l)||/^(colombia|antioquia)$/i.test(l))continue;
+     if(/[a-záéíóúñ]/i.test(l))addressParts.push(l);
+   }
+   $('address').value=addressParts.join(', ').replace(/\s*,\s*,/g,', ');
+ }
+ // Prefer explicit recipient block (common on international labels).
+ let name='';
+ const marker=lines.findIndex(x=>/\b(ship\s*to|destinatario|recipient|consignee|entregar\s*a|recibe|to:)\b/i.test(x));
+ if(marker>=0){
+   for(let i=marker+1;i<Math.min(lines.length,marker+5);i++){
+     let l=lines[i].replace(/^(name|nombre)\s*[:\-]?\s*/i,'').trim();
+     if(l && /[a-záéíóúñ]{2}/i.test(l) && !street.test(l) && !/\d{6,}/.test(l)){name=l;break;}
+   }
+ }
+ // For parcel labels without a "Ship To" heading, use the printed name adjacent to the phone/address block.
+ if(!name){
+   const phoneLine=lines.findIndex(x=>/(?:\+?\s*57[\s.-]*)?3[\s.-]?\d[\s.-]?\d{3}[\s.-]?\d{4}/.test(x));
+   const candidates=[];
+   if(addressIndex>=0){
+     for(let i=Math.max(0,addressIndex-4);i<addressIndex;i++)candidates.push(lines[i]);
+     for(let i=addressIndex+1;i<Math.min(lines.length,addressIndex+3);i++)candidates.push(lines[i]);
+   }
+   if(phoneLine>=0)candidates.unshift(...lines.slice(Math.max(0,phoneLine-2),phoneLine));
+   name=candidates.find(x=>/[a-záéíóúñ]{2,}\s+[a-záéíóúñ]{2,}/i.test(x)&&!street.test(x)&&!/(from|return to|mailamericas|colombia|antioquia|order id|yucan|dropship|declared value)/i.test(x)&&!/\d{6,}/.test(x))||'';
+ }
+ if(name)$('name').value=name.replace(/^(ship\s*to|to|destinatario|recipient)\s*[:\-]?\s*/i,'').trim();
+ $('status').textContent=($('name').value||$('address').value||$('phone').value)
+ ? 'Datos identificados como propuesta. Verifica especialmente el nombre y la dirección antes de guardar.'
+ : 'No se detectaron los campos con suficiente confianza. Revisa el texto reconocido y completa los datos manualmente.';
+}
 $('photo').onchange=e=>{photo=e.target.files[0];if(photo){$('preview').src=URL.createObjectURL(photo);$('preview').classList.remove('hidden');$('read').disabled=false}};
-$('read').onclick=async()=>{if(!photo)return;$('status').textContent='Leyendo rótulo…';try{let r=await Tesseract.recognize(photo,'spa+eng',{logger:m=>{if(m.status==='recognizing text')$('status').textContent='Reconociendo '+Math.round(m.progress*100)+'%'}});$('ocr').value=r.data.text;parseOCR()}catch(e){$('status').textContent='No se pudo leer. Prueba con más luz y enfoque.'}};
+$('read').onclick=async()=>{
+ if(!photo)return;
+ $('read').disabled=true;$('status').textContent='Preparando lectura del rótulo…';
+ try{
+   // Upscale and improve contrast in-browser before OCR.
+   const img=new Image(),url=URL.createObjectURL(photo);
+   await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
+   const scale=Math.min(2.5,Math.max(1.5,1800/Math.max(img.width,img.height)));
+   const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+   const ctx=canvas.getContext('2d');ctx.filter='grayscale(1) contrast(1.35)';ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);
+   $('status').textContent='Reconociendo texto… la primera lectura puede tardar mientras carga el motor.';
+   const result=await Tesseract.recognize(canvas,'eng',{logger:m=>{
+     if(m.status==='recognizing text')$('status').textContent='Reconociendo rótulo: '+Math.round(m.progress*100)+'%';
+     else if(m.status==='loading language traineddata')$('status').textContent='Cargando idioma de reconocimiento…';
+   },tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+   $('ocr').value=result.data.text;parseOCR();
+ }catch(e){$('status').textContent='No se pudo leer el rótulo. Toma otra foto enfocada, con buena luz y el rótulo completo.'}
+ finally{$('read').disabled=false}
+};
 $('parse').onclick=parseOCR;
 $('save').onclick=()=>{let a=$('address').value.trim();if(!a)return alert('Escribe o reconoce una dirección.');items.push({id:crypto.randomUUID(),name:$('name').value.trim(),address:a,phone:$('phone').value.trim(),tracking:$('tracking').value.trim(),lat:null,lon:null});['name','address','phone','tracking','ocr'].forEach(x=>$(x).value='');$('photo').value='';$('preview').classList.add('hidden');photo=null;$('read').disabled=true;saveData();alert('Entrega guardada.')};
 window.delItem=id=>{if(confirm('¿Eliminar entrega?')){items=items.filter(x=>x.id!==id);saveData()}};window.editItem=id=>{let x=items.find(y=>y.id===id);['name','address','phone','tracking'].forEach(k=>$(k).value=x[k]||'');items=items.filter(y=>y.id!==id);saveData();document.querySelector('[data-tab=add]').click()};

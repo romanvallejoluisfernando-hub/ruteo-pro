@@ -1,10 +1,2 @@
-RUTEO PRO v2
-- Aplicación simplificada: sin mensajeros ni asignaciones.
-- Foto del rótulo desde cámara o archivo.
-- OCR en el navegador con Tesseract.js; propone texto y campos, pero debes revisar y corregir.
-- Guarda nombre, dirección, teléfono y guía.
-- Botones para llamar y abrir WhatsApp.
-- Selección de entregas y optimización de recorrido con GPS opcional.
-- Exportación CSV. Datos guardados localmente en el navegador.
-
-IMPORTANTE: El OCR es reconocimiento de texto, no IA generativa. La extracción de campos usa reglas simples y puede equivocarse según el formato de etiqueta. La imagen no se envía a una IA externa. Se requiere internet para OCR, mapas, geocodificación y rutas. Los servicios públicos de Nominatim/OSRM tienen límites y no son adecuados para geocodificar cientos de direcciones diariamente sin infraestructura propia. La ruta no incluye tráfico en tiempo real. No hay sincronización entre dispositivos. Usa HTTPS y concede permisos de cámara/GPS. WhatsApp abre wa.me; se antepone 57 a teléfonos colombianos de 10 dígitos.
+RUTEO PRO v3 - LECTOR MEJORADO
+Mejora del OCR: imagen ampliada y convertida a escala de grises con contraste; indicador de progreso; reconocimiento inglés (el texto de las etiquetas de ejemplo es mayormente inglés); identificación mejorada de Ship To / destinatario, dirección y teléfono colombiano. Revisar siempre los campos antes de guardar. El OCR sigue siendo local en el navegador y puede fallar con fotos borrosas, manuscritos o etiquetas dobladas. No es IA generativa. Requiere internet para cargar Tesseract, mapas, geocodificación y ruteo. Los servicios públicos tienen límites y no están garantizados para 500 direcciones diarias. Datos guardados localmente en el dispositivo.
