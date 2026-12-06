@@ -1,132 +1,33 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta name="theme-color" content="#142d48"><link rel="manifest" href="manifest.json">
-<title>Ruteo Pro</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-:root{--navy:#142d48;--blue:#2563eb;--bg:#f3f6fa;--green:#16834a;--line:#dce3eb}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:#172536}
-header{background:var(--navy);color:white;padding:17px 16px;position:sticky;top:0;z-index:1000}
-header b{font-size:20px}header small{display:block;color:#c7d7e8;margin-top:3px}
-main{max-width:900px;margin:auto;padding:14px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:13px;box-shadow:0 2px 8px #10243a0a}
-h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#edf3f9;padding:11px;border-radius:10px}.stat strong{display:block;font-size:23px;color:var(--navy)}
-button,.filebtn{border:0;border-radius:10px;padding:11px 13px;background:var(--blue);color:white;font-weight:650;font-size:14px;cursor:pointer}
-button.secondary{background:#e8eef5;color:#1c344d}button.danger{background:#b42318}button.green{background:var(--green)}
-input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:white;font:inherit;margin:4px 0 9px}
-label{font-size:13px;font-weight:650;color:#415269} .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:12px}.tabs button{white-space:nowrap}
-.tabs button.active{background:var(--navy)}.hidden{display:none!important}
-.item{border:1px solid var(--line);padding:10px;border-radius:10px;margin:7px 0}
-.item small{display:block;color:#617184}.item .row{justify-content:space-between}
-#map{height:330px;border-radius:12px;z-index:1}.muted{color:#65758a;font-size:13px}
-.pill{background:#e8f4ed;color:#17663b;padding:4px 8px;border-radius:20px;font-size:12px}
-.progress{height:8px;background:#e8edf2;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:#16834a}
-footer{text-align:center;color:#68788b;font-size:12px;padding:10px}
-@media(max-width:560px){.grid2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.stat strong{font-size:19px}}
-</style></head>
-<body>
-<header><b>🧭 RUTEO PRO</b><small>Recepción · Asignación manual · Optimización de entregas</small></header>
-<main>
-<section class="card"><div class="stats">
-<div class="stat"><strong id="total">0</strong><small>Paquetes</small></div>
-<div class="stat"><strong id="assigned">0</strong><small>Asignados</small></div>
-<div class="stat"><strong id="pending">0</strong><small>Pendientes</small></div>
-</div></section>
-<nav class="tabs">
-<button class="active" data-tab="receive">Paquetes</button><button data-tab="assign">Asignación</button><button data-tab="routes">Rutas</button>
-</nav>
-<section id="receive" class="tab">
-<div class="card">
-<h2>Agregar paquete</h2>
-<label>Número de guía (opcional)</label><input id="tracking" placeholder="Ej. 123456789">
-<label>Dirección completa</label><input id="address" placeholder="Calle, carrera, número, barrio, municipio">
-<div class="grid2"><div><label>Destinatario (opcional)</label><input id="recipient" placeholder="Nombre"></div><div><label>Mensajero</label><select id="courierSelect"></select></div></div>
-<div class="row"><button id="add">Agregar paquete</button><button class="secondary" id="gps">Usar mi ubicación</button></div>
-<p class="muted">La ubicación GPS sirve como punto de inicio de la ruta, no como dirección de entrega.</p>
-</div>
-<div class="card"><h2>Escanear rótulo</h2>
-<p class="muted">Permite leer códigos QR y de barras. Para extraer direcciones impresas en el rótulo, usa el ingreso manual por ahora; el OCR se incorporará en la siguiente versión.</p>
-<div class="row"><button id="startScan">Abrir cámara</button><button class="secondary" id="stopScan">Detener</button></div>
-<div id="reader" style="width:100%;max-width:440px;margin-top:10px"></div>
-</div>
-<div class="card"><h2>Cargar paquetes desde Excel/CSV</h2>
-<p class="muted">Exporta tu archivo de Excel como CSV. Encabezados reconocidos: guía/tracking, dirección/address, destinatario/nombre.</p>
-<input type="file" id="csv" accept=".csv,text/csv">
-</div>
-<div class="card"><h2>Paquetes registrados</h2><input id="filter" placeholder="Buscar por guía, dirección o destinatario"><div id="packageList"></div></div>
-</section>
-<section id="assign" class="tab hidden">
-<div class="card"><h2>Mensajeros</h2><div class="grid2"><div><label>Nombre del mensajero</label><input id="newCourier" placeholder="Ej. Mensajero 8"></div><div style="align-self:end"><button id="addCourier">Agregar mensajero</button></div></div><div id="courierList"></div></div>
-<div class="card"><h2>Asignar paquetes manualmente</h2><p class="muted">Selecciona paquetes pendientes y el mensajero. Puedes cambiar asignaciones antes de optimizar.</p>
-<label>Mensajero destino</label><select id="assignTo"></select><div id="pendingList"></div><button id="assignSelected" class="green">Asignar seleccionados</button></div>
-</section>
-<section id="routes" class="tab hidden">
-<div class="card"><h2>Preparar rutas</h2><p class="muted">Cada mensajero puede usar su propia ubicación GPS o un punto seleccionado en el mapa. La ruta se calcula por separado.</p>
-<label>Mensajero</label><select id="routeCourier"></select>
-<div class="grid2"><div><label>Inicio de ruta</label><select id="startMode"><option value="gps">Mi ubicación GPS</option><option value="first">Primer destino (sin origen GPS)</option></select></div><div><label>Final del recorrido</label><select id="endMode"><option value="open">Terminar en última entrega</option><option value="return">Regresar al inicio</option></select></div></div>
-<div class="row"><button id="optimize">Optimizar ruta</button><button class="secondary" id="myPosition">Centrar en mi GPS</button></div>
-<p id="routeStatus" class="muted">Selecciona un mensajero y optimiza su ruta.</p><div id="map"></div><div id="routeStops"></div>
-</div>
-<div class="card"><h2>Cómo funciona</h2><p class="muted">La versión inicial ordena las entregas asignadas usando coordenadas geográficas y consulta servicios públicos de geocodificación/rutas cuando hay conexión. La optimización es heurística; no garantiza el óptimo matemático ni contempla tráfico en tiempo real.</p></div>
-</section>
-<footer>Ruteo Pro · Prototipo inicial · Los datos se guardan en este dispositivo</footer>
-</main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script>
-const $=id=>document.getElementById(id);
-let data=JSON.parse(localStorage.getItem('rp_data')||'{"packages":[],"couriers":["Mensajero 1","Mensajero 2","Mensajero 3","Mensajero 4","Mensajero 5","Mensajero 6","Mensajero 7"]}');
-let myGPS=null,map=null,markers=[],scan=null,lastRoute=[];
-function save(){localStorage.setItem('rp_data',JSON.stringify(data));render()}
-function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function options(el,first){el.innerHTML=(first?'<option value="">'+first+'</option>':'')+data.couriers.map(c=>`<option>${esc(c)}</option>`).join('')}
-function render(){
-$('total').textContent=data.packages.length;$('assigned').textContent=data.packages.filter(p=>p.courier).length;$('pending').textContent=data.packages.filter(p=>!p.courier).length;
-['courierSelect','assignTo','routeCourier'].forEach((id,i)=>options($(id),i===0?'Sin asignar':null));
-$('packageList').innerHTML=data.packages.filter(p=>(p.address+' '+p.tracking+' '+p.recipient).toLowerCase().includes(($('filter').value||'').toLowerCase())).map(p=>`<div class="item"><div class="row"><b>${esc(p.tracking||'Sin guía')}</b><span class="pill">${esc(p.courier||'Pendiente')}</span></div>${esc(p.address)}<small>${esc(p.recipient)}</small><div class="row"><button class="secondary" onclick="editPackage('${p.id}')">Editar</button><button class="danger" onclick="removePackage('${p.id}')">Eliminar</button></div></div>`).join('')||'<p class="muted">Aún no hay paquetes.</p>';
-$('courierList').innerHTML=data.couriers.map(c=>{let n=data.packages.filter(p=>p.courier===c).length;return `<div class="item"><div class="row"><b>${esc(c)}</b><b>${n} paquetes</b></div><div class="progress"><span style="width:${Math.min(100,n/Math.max(1,data.packages.length)*100)}%"></span></div></div>`}).join('');
-$('pendingList').innerHTML=data.packages.filter(p=>!p.courier).map(p=>`<label class="item" style="display:block"><input type="checkbox" class="pick" value="${p.id}" style="width:auto;margin-right:8px">${esc(p.tracking||'Sin guía')} · ${esc(p.address)}</label>`).join('')||'<p class="muted">No hay paquetes pendientes.</p>';
-}
-function addPackage(tracking,address,recipient,courier=''){if(!address.trim())return alert('Ingresa una dirección.');data.packages.push({id:crypto.randomUUID(),tracking:tracking.trim(),address:address.trim(),recipient:recipient.trim(),courier,lat:null,lon:null});save()}
-$('add').onclick=()=>{addPackage($('tracking').value,$('address').value,$('recipient').value,$('courierSelect').value);$('tracking').value='';$('address').value='';$('recipient').value=''};
-$('filter').oninput=render;
-window.removePackage=id=>{if(confirm('¿Eliminar este paquete?')){data.packages=data.packages.filter(p=>p.id!==id);save()}};
-window.editPackage=id=>{let p=data.packages.find(x=>x.id===id);let a=prompt('Editar dirección',p.address);if(a!==null){p.address=a;save()}};
-$('addCourier').onclick=()=>{let n=$('newCourier').value.trim();if(n&&!data.couriers.includes(n)){data.couriers.push(n);$('newCourier').value='';save()}};
-$('assignSelected').onclick=()=>{let c=$('assignTo').value,ids=[...document.querySelectorAll('.pick:checked')].map(x=>x.value);if(!c||!ids.length)return alert('Selecciona un mensajero y al menos un paquete.');data.packages.forEach(p=>{if(ids.includes(p.id))p.courier=c});save();alert(ids.length+' paquetes asignados a '+c)};
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));if(b.dataset.tab==='routes')setTimeout(initMap,100)});
-function getGPS(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(Error('GPS no disponible'));navigator.geolocation.getCurrentPosition(p=>res([p.coords.latitude,p.coords.longitude]),rej,{enableHighAccuracy:true,timeout:15000})})}
-$('gps').onclick=async()=>{try{myGPS=await getGPS();alert('Ubicación GPS capturada.')}catch(e){alert('No se pudo obtener GPS: '+e.message)}};
-$('myPosition').onclick=async()=>{try{myGPS=await getGPS();initMap();map.setView(myGPS,15)}catch(e){alert('Activa el permiso de ubicación y usa HTTPS.')}};
-$('csv').onchange=async e=>{let f=e.target.files[0];if(!f)return;let t=await f.text();let rows=t.split(/\r?\n/).filter(Boolean).map(line=>line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"').trim()));let h=rows.shift().map(x=>x.toLowerCase());let ix=(names)=>h.findIndex(x=>names.some(n=>x.includes(n)));let ai=ix(['dirección','direccion','address']),gi=ix(['guía','guia','tracking']),ni=ix(['destinatario','nombre','recipient']);if(ai<0)return alert('No encontré una columna de dirección.');let count=0;rows.forEach(r=>{if(r[ai]){addPackage(r[gi]||'',r[ai],r[ni]||'');count++}});alert(count+' paquetes importados.');e.target.value=''};
-$('startScan').onclick=()=>{if(!window.Html5Qrcode)return alert('No cargó el lector. Revisa tu conexión.');if(scan)return;scan=new Html5Qrcode('reader');scan.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:150}},txt=>{if(confirm('Código leído: '+txt+'\n¿Agregarlo como número de guía?')){$('tracking').value=txt; $('address').focus()}scan.stop().then(()=>scan=null)},()=>{}).catch(e=>{scan=null;alert('No se pudo abrir la cámara. Usa HTTPS y concede permiso.')})};
-$('stopScan').onclick=()=>{if(scan){scan.stop().then(()=>scan=null)}};
-async function geocode(p){if(p.lat&&p.lon)return [p.lat,p.lon];let url='https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(p.address+', Colombia');let r=await fetch(url,{headers:{'Accept-Language':'es'}});let j=await r.json();if(!j.length)throw Error('No se encontró: '+p.address);p.lat=+j[0].lat;p.lon=+j[0].lon;return [p.lat,p.lon]}
-function initMap(){if(map)return;map=L.map('map').setView([6.2,-75.57],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map)}
-async function optimize(){let c=$('routeCourier').value,ps=data.packages.filter(p=>p.courier===c);if(!ps.length)return alert('Este mensajero no tiene paquetes asignados.');$('routeStatus').textContent='Buscando coordenadas de las direcciones…';try{
-let coords=[];for(let p of ps){coords.push(await geocode(p));$('routeStatus').textContent='Ubicando destinos: '+coords.length+'/'+ps.length;await new Promise(r=>setTimeout(r,1100))}
-let origin=null;if($('startMode').value==='gps'){origin=await getGPS();myGPS=origin}
-let remaining=ps.map((p,i)=>({p,xy:coords[i]})),ordered=[];
-if(origin){let cur=origin;while(remaining.length){remaining.sort((a,b)=>dist(cur,a.xy)-dist(cur,b.xy));let x=remaining.shift();ordered.push(x);cur=x.xy}}
-else{remaining.sort((a,b)=>a.xy[0]-b.xy[0]||a.xy[1]-b.xy[1]);ordered=remaining}
-if($('endMode').value==='return'&&!origin)throw Error('Para regresar al inicio debes usar GPS como punto de partida.');
-let pts=origin?[origin,...ordered.map(x=>x.xy)]:ordered.map(x=>x.xy);if(origin&&$('endMode').value==='return')pts.push(origin);
-let route=null;if(pts.length>=2){let path=pts.map(x=>x[1]+','+x[0]).join(';');let rr=await fetch('https://router.project-osrm.org/route/v1/driving/'+path+'?overview=full&geometries=geojson');let jj=await rr.json();if(jj.code==='Ok')route=jj.routes[0]}
-initMap();markers.forEach(m=>map.removeLayer(m));markers=[];if(window.routeLine)map.removeLayer(window.routeLine);
-ordered.forEach((x,i)=>markers.push(L.marker(x.xy).addTo(map).bindPopup((i+1)+'. '+x.p.address)));
-if(origin)markers.push(L.marker(origin).addTo(map).bindPopup('Inicio GPS'));
-if(route){window.routeLine=L.geoJSON(route.geometry,{style:{color:'#2563eb',weight:5}}).addTo(map);map.fitBounds(window.routeLine.getBounds(),{padding:[20,20]});$('routeStatus').textContent=`Ruta lista: ${ordered.length} entregas · ${(route.distance/1000).toFixed(1)} km · ${(route.duration/60).toFixed(0)} min estimados (sin tráfico en tiempo real).`}
-else{map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[20,20]});$('routeStatus').textContent='Destinos ordenados por cercanía aproximada. No se obtuvo trazado vial.'}
-$('routeStops').innerHTML='<h3>Orden sugerido de entregas</h3>'+ordered.map((x,i)=>`<div class="item"><b>${i+1}. ${esc(x.p.address)}</b><small>${esc(x.p.tracking||'Sin guía')}</small></div>`).join('')+'<button class="green" id="navBtn">Abrir navegación en Google Maps</button>';
-$('navBtn').onclick=()=>{let dest=ordered[ordered.length-1].xy;let url='https://www.google.com/maps/dir/?api=1&destination='+dest[0]+','+dest[1]+'&travelmode=driving'+(origin?'&origin='+origin[0]+','+origin[1]:'');window.open(url,'_blank')};
-save();
-}catch(e){$('routeStatus').textContent='No se pudo completar: '+e.message+'. Verifica las direcciones y la conexión.';}}
-function dist(a,b){let rad=x=>x*Math.PI/180,R=6371,d1=rad(b[0]-a[0]),d2=rad(b[1]-a[1]),q=Math.sin(d1/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(d2/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
-$('optimize').onclick=optimize;
-render();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#142d48"><link rel="manifest" href="manifest.json"><title>Ruteo Pro</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172536;font:15px system-ui}header{background:#142d48;color:white;padding:17px;position:sticky;top:0;z-index:5}header b{font-size:21px}header small{display:block;color:#c7d7e8}main{max-width:760px;margin:auto;padding:12px}.card{background:white;border:1px solid #dce3eb;border-radius:14px;padding:14px;margin-bottom:12px}h2{font-size:17px;margin:0 0 10px}.muted,small{color:#65758a;font-size:13px}button{border:0;border-radius:10px;padding:12px;background:#2563eb;color:white;font-weight:650;cursor:pointer}button.secondary{background:#e8eef5;color:#1c344d}button.green{background:#16834a}button.red{background:#b42318}.wide{width:100%}input,textarea,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;margin:5px 0 10px}label{font-size:13px;font-weight:650;color:#415269}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}.tabs button{background:#e8eef5;color:#1c344d}.tabs button.active{background:#142d48;color:white}.hidden{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#edf3f9;padding:10px;border-radius:9px}.stat b{display:block;font-size:22px}#map{height:310px;border-radius:10px}.item{border:1px solid #dce3eb;padding:10px;border-radius:10px;margin:8px 0}.item small{display:block;margin:4px 0}#preview{max-width:100%;max-height:230px;display:block;margin:8px auto;border-radius:9px}footer{text-align:center;color:#68788b;font-size:12px;padding:12px}
+</style></head><body><header><b>🧭 RUTEO PRO</b><small>Escanea · Guarda contactos · Optimiza entregas</small></header><main>
+<div class="card stats"><div class="stat"><b id="total">0</b><small>Entregas</small></div><div class="stat"><b id="located">0</b><small>Direcciones ubicadas</small></div></div>
+<nav class="tabs"><button class="active" data-tab="add">＋ Agregar</button><button data-tab="list">▤ Entregas</button><button data-tab="route">⌖ Optimizar</button></nav>
+<section id="add" class="tab"><div class="card"><h2>Escanear rótulo</h2><p class="muted">Toma una foto clara. El OCR reconocerá el texto y propondrá los datos para revisión.</p><input id="photo" type="file" accept="image/*" capture="environment"><img id="preview" class="hidden"><button id="read" class="wide" disabled>Leer rótulo</button><p id="status" class="muted"></p><label>Texto reconocido (editable)</label><textarea id="ocr" rows="4" placeholder="Texto detectado…"></textarea><button id="parse" class="secondary wide">Identificar datos nuevamente</button></div>
+<div class="card"><h2>Datos de entrega</h2><label>Nombre destinatario</label><input id="name" placeholder="Nombre y apellido"><label>Dirección</label><input id="address" placeholder="Calle, carrera, número, barrio, municipio"><label>Teléfono / WhatsApp</label><input id="phone" inputmode="tel" placeholder="3001234567"><label>Guía (opcional)</label><input id="tracking" placeholder="Número de guía"><button id="save" class="green wide">Guardar entrega</button><p class="muted">También puedes escribir directamente los datos, sin escanear.</p></div></section>
+<section id="list" class="tab hidden"><div class="card"><h2>Mis entregas</h2><input id="search" placeholder="Buscar por nombre, dirección, teléfono o guía"><div id="deliveries"></div><div class="row"><button id="export" class="secondary">Exportar CSV</button><button id="clear" class="red">Borrar todas</button></div></div></section>
+<section id="route" class="tab hidden"><div class="card"><h2>Optimizar mi ruta</h2><p class="muted">Marca las entregas que quieres incluir. No hay mensajeros ni asignaciones.</p><div class="row"><button id="all" class="secondary">Seleccionar todas</button><button id="none" class="secondary">Quitar selección</button></div><div id="choices"></div><label>Punto de partida</label><div class="row"><button id="gps">Usar mi ubicación GPS</button><button id="first" class="secondary">Primera entrega</button></div><label>Final de ruta</label><select id="finish"><option value="open">Terminar en última entrega</option><option value="return">Regresar al inicio</option></select><button id="optimize" class="green wide">Calcular ruta óptima</button><p id="routeStatus" class="muted"></p><div id="map"></div><div id="stops"></div></div></section><footer>Ruteo Pro v2 · Datos guardados en este dispositivo</footer></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script><script>
+const $=x=>document.getElementById(x);let items=JSON.parse(localStorage.getItem('rp_v2')||'[]'),photo=null,gps=null,map=null,line=null,marks=[];
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function saveData(){localStorage.setItem('rp_v2',JSON.stringify(items));render()}
+function wa(s){let n=String(s||'').replace(/\D/g,'');return n.length===10?'57'+n:n}
+function render(){$('total').textContent=items.length;$('located').textContent=items.filter(x=>x.lat&&x.lon).length;let q=$('search').value.toLowerCase();$('deliveries').innerHTML=items.filter(x=>(x.name+x.address+x.phone+x.tracking).toLowerCase().includes(q)).map(x=>`<div class="item"><b>${esc(x.name||'Sin nombre')}</b><small>${esc(x.address)}</small><small>${esc(x.phone)} ${x.tracking?'· Guía '+esc(x.tracking):''}</small><div class="row">${x.phone?`<a href="tel:${esc(x.phone)}"><button>☎ Llamar</button></a><a target="_blank" href="https://wa.me/${wa(x.phone)}"><button class="green">WhatsApp</button></a>`:''}<button class="secondary" onclick="editItem('${x.id}')">Editar</button><button class="red" onclick="delItem('${x.id}')">Eliminar</button></div></div>`).join('')||'<p class="muted">No hay entregas registradas.</p>';$('choices').innerHTML=items.map(x=>`<label class="item" style="display:block;font-weight:500"><input class="pick" type="checkbox" value="${x.id}" checked style="width:auto">${esc(x.name||'Sin nombre')} — ${esc(x.address)}</label>`).join('')||'<p class="muted">Agrega entregas primero.</p>'}
+function parseOCR(){let t=$('ocr').value,ls=t.split(/\n/).map(x=>x.trim()).filter(Boolean),ph=(t.match(/(?:\+?57[\s-]?)?3\d{2}[\s.-]?\d{3}[\s.-]?\d{4}/)||[])[0]||'';if(ph)$('phone').value=ph.replace(/[^\d+]/g,'');let ad=ls.find(x=>/(calle|cll|cra|carrera|kr|transversal|diag|diagonal|avenida|autopista|#)/i.test(x));if(ad)$('address').value=ad;let nm=ls.find(x=>/(destinatario|recibe|nombre)\s*[:\-]/i.test(x));if(nm)$('name').value=nm.replace(/.*?(destinatario|recibe|nombre)\s*[:\-]?\s*/i,'').trim();if(!nm){let cand=ls.find(x=>/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑa-záéíóúñ ]{5,}$/.test(x)&&x!==ad);if(cand)$('name').value=cand}$('status').textContent='Revisa y corrige los campos propuestos antes de guardar.'}
+$('photo').onchange=e=>{photo=e.target.files[0];if(photo){$('preview').src=URL.createObjectURL(photo);$('preview').classList.remove('hidden');$('read').disabled=false}};
+$('read').onclick=async()=>{if(!photo)return;$('status').textContent='Leyendo rótulo…';try{let r=await Tesseract.recognize(photo,'spa+eng',{logger:m=>{if(m.status==='recognizing text')$('status').textContent='Reconociendo '+Math.round(m.progress*100)+'%'}});$('ocr').value=r.data.text;parseOCR()}catch(e){$('status').textContent='No se pudo leer. Prueba con más luz y enfoque.'}};
+$('parse').onclick=parseOCR;
+$('save').onclick=()=>{let a=$('address').value.trim();if(!a)return alert('Escribe o reconoce una dirección.');items.push({id:crypto.randomUUID(),name:$('name').value.trim(),address:a,phone:$('phone').value.trim(),tracking:$('tracking').value.trim(),lat:null,lon:null});['name','address','phone','tracking','ocr'].forEach(x=>$(x).value='');$('photo').value='';$('preview').classList.add('hidden');photo=null;$('read').disabled=true;saveData();alert('Entrega guardada.')};
+window.delItem=id=>{if(confirm('¿Eliminar entrega?')){items=items.filter(x=>x.id!==id);saveData()}};window.editItem=id=>{let x=items.find(y=>y.id===id);['name','address','phone','tracking'].forEach(k=>$(k).value=x[k]||'');items=items.filter(y=>y.id!==id);saveData();document.querySelector('[data-tab=add]').click()};
+$('search').oninput=render;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));if(b.dataset.tab==='route')setTimeout(initMap,100)});
+$('all').onclick=()=>document.querySelectorAll('.pick').forEach(x=>x.checked=true);$('none').onclick=()=>document.querySelectorAll('.pick').forEach(x=>x.checked=false);
+function getGPS(){return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),no,{enableHighAccuracy:true,timeout:15000}))}
+$('gps').onclick=async()=>{try{gps=await getGPS();$('routeStatus').textContent='Punto de partida GPS capturado.'}catch(e){alert('Permite ubicación en el navegador y vuelve a intentar.')}};$('first').onclick=()=>{gps=null;$('routeStatus').textContent='La ruta comenzará en la primera entrega.'};
+function initMap(){if(!map){map=L.map('map').setView([6.24,-75.58],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map)}}
+const wait=t=>new Promise(r=>setTimeout(r,t));
+async function geo(d){if(d.lat&&d.lon)return[d.lat,d.lon];let r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=co&q='+encodeURIComponent(d.address),{headers:{'Accept-Language':'es'}}),j=await r.json();if(!j.length)throw Error('No se encontró: '+d.address);d.lat=+j[0].lat;d.lon=+j[0].lon;return[d.lat,d.lon]}
+$('optimize').onclick=async()=>{let ids=[...document.querySelectorAll('.pick:checked')].map(x=>x.value),sel=items.filter(x=>ids.includes(x.id));if(sel.length<2)return alert('Selecciona al menos dos entregas.');$('routeStatus').textContent='Ubicando direcciones…';try{let coords=[];for(let d of sel){coords.push(await geo(d));$('routeStatus').textContent='Ubicadas '+coords.length+'/'+sel.length;await wait(1100)}let pts=gps?[gps,...coords]:coords;if($('finish').value==='return'&&!gps)throw Error('Para regresar al inicio debes usar GPS.');if(gps&&$('finish').value==='return')pts.push(gps);let c=pts.map(p=>p[1]+','+p[0]).join(';'),url='https://router.project-osrm.org/trip/v1/driving/'+c+'?roundtrip='+(gps&&$('finish').value==='return'?'true':'false')+'&source=first&destination=last&overview=full&geometries=geojson';let res=await(await fetch(url)).json();if(res.code!=='Ok'||!res.trips?.length)throw Error('No fue posible calcular la ruta. Revisa las direcciones.');let trip=res.trips[0],ordered=res.waypoints.map((w,i)=>({i,o:w.waypoint_index})).filter(x=>!(gps&&x.i===0)&&!(gps&&$('finish').value==='return'&&x.i===pts.length-1)).sort((a,b)=>a.o-b.o).map(x=>sel[x.i-(gps?1:0)]);initMap();marks.forEach(m=>map.removeLayer(m));marks=[];if(line)map.removeLayer(line);line=L.geoJSON(trip.geometry,{style:{color:'#2563eb',weight:5}}).addTo(map);ordered.forEach((d,i)=>marks.push(L.marker([d.lat,d.lon]).addTo(map).bindPopup((i+1)+'. '+esc(d.address))));if(gps)marks.push(L.marker(gps).addTo(map).bindPopup('Inicio GPS'));map.fitBounds(line.getBounds(),{padding:[20,20]});$('routeStatus').textContent=`${ordered.length} entregas · ${(trip.distance/1000).toFixed(1)} km · ${(trip.duration/60).toFixed(0)} min estimados (sin tráfico en vivo).`;$('stops').innerHTML='<h3>Orden de entregas</h3>'+ordered.map((d,i)=>`<div class="item"><b>${i+1}. ${esc(d.name)}</b><small>${esc(d.address)} · ${esc(d.phone)}</small></div>`).join('')+'<button id="nav" class="green wide">Abrir en Google Maps</button>';$('nav').onclick=()=>{let dest=ordered.map(d=>d.lat+','+d.lon),origin=gps?gps.join(','):dest.shift();let end=dest.pop()||origin;window.open('https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(end)+'&waypoints='+encodeURIComponent(dest.join('|'))+'&travelmode=driving','_blank')};saveData()}catch(e){$('routeStatus').textContent=e.message} };
+$('export').onclick=()=>{let rows=[['Nombre','Direccion','Telefono','Guia'],...items.map(x=>[x.name,x.address,x.phone,x.tracking])],csv=rows.map(r=>r.map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='ruteo-pro.csv';a.click()};
+$('clear').onclick=()=>{if(confirm('¿Borrar todas las entregas?')){items=[];saveData()}};render();if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>

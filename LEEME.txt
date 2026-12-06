@@ -1,23 +1,10 @@
-RUTEO PRO - PROTOTIPO INICIAL
-1. Descomprime el ZIP.
-2. Para probarlo en Android, publica la carpeta en un hosting estático HTTPS (por ejemplo GitHub Pages) o ábrela desde un servidor local HTTPS.
-3. En Chrome Android: menú ⋮ > Añadir a pantalla de inicio / Instalar aplicación.
-4. Los datos se guardan en el almacenamiento local del navegador de ese dispositivo.
+RUTEO PRO v2
+- Aplicación simplificada: sin mensajeros ni asignaciones.
+- Foto del rótulo desde cámara o archivo.
+- OCR en el navegador con Tesseract.js; propone texto y campos, pero debes revisar y corregir.
+- Guarda nombre, dirección, teléfono y guía.
+- Botones para llamar y abrir WhatsApp.
+- Selección de entregas y optimización de recorrido con GPS opcional.
+- Exportación CSV. Datos guardados localmente en el navegador.
 
-Incluye:
-- Registro manual de paquetes
-- Importación CSV (exportado desde Excel)
-- Lectura de QR/códigos de barras con cámara (no OCR de texto impreso todavía)
-- Mensajeros y asignación manual
-- GPS por mensajero al preparar su ruta
-- Geocodificación con Nominatim y trazado con OSRM
-- Orden de visitas por heurística de vecino más cercano
-
-Limitaciones importantes:
-- Es un prototipo inicial, no un servicio de producción.
-- Requiere internet para mapas, geocodificación y trazado.
-- Los servicios públicos de OpenStreetMap/Nominatim/OSRM tienen políticas y límites de uso; no deben usarse para cargas masivas sin infraestructura propia.
-- El lector actual captura códigos QR/barras; el OCR para leer direcciones impresas se debe añadir después.
-- No hay sincronización entre teléfonos, cuentas, panel administrador ni seguimiento en vivo todavía.
-- El optimizador es heurístico y no incorpora tráfico en tiempo real ni garantiza el óptimo matemático.
-- Para múltiples mensajeros, prepara y optimiza cada mensajero por separado.
+IMPORTANTE: El OCR es reconocimiento de texto, no IA generativa. La extracción de campos usa reglas simples y puede equivocarse según el formato de etiqueta. La imagen no se envía a una IA externa. Se requiere internet para OCR, mapas, geocodificación y rutas. Los servicios públicos de Nominatim/OSRM tienen límites y no son adecuados para geocodificar cientos de direcciones diariamente sin infraestructura propia. La ruta no incluye tráfico en tiempo real. No hay sincronización entre dispositivos. Usa HTTPS y concede permisos de cámara/GPS. WhatsApp abre wa.me; se antepone 57 a teléfonos colombianos de 10 dígitos.
